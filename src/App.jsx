@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { BookOpen, Code2, Compass, Terminal } from 'lucide-react';
+import { ArrowUp, BookOpen, Code2, Compass, Terminal } from 'lucide-react';
 import TopBar from './components/TopBar';
 import BlocklyEditor from './components/BlocklyEditor';
 import OutputPanel from './components/OutputPanel';
@@ -78,6 +78,8 @@ export default function App() {
   const abortCtrlRef = useRef(null);
   const stepCtrlRef = useRef(null);
   const stagePainterRef = useRef(null);
+  const editorCardRef = useRef(null);
+  const sideCardRef = useRef(null);
 
   const sz = FONT_SIZES[fontSize] || FONT_SIZES.md;
   const activeChallenge = getChallengeForPreset(activePresetId);
@@ -93,6 +95,11 @@ export default function App() {
     unlockAudio();
     const isStageProgram = hasVisualStageBlocks(wsRef.current);
     setSideTab(isStageProgram ? 'stage' : 'output');
+    if (!inStepMode && typeof window !== 'undefined' && window.innerWidth <= 960) {
+      requestAnimationFrame(() => {
+        sideCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
     abortCtrlRef.current?.abort();
     const ctrl = new AbortController();
     abortCtrlRef.current = ctrl;
@@ -292,7 +299,7 @@ export default function App() {
       />
 
       <main className="bs-main">
-        <section className="bs-editor-card">
+        <section ref={editorCardRef} className="bs-editor-card">
           <BlocklyEditor
             lang={lang}
             fontSize={fontSize}
@@ -308,39 +315,52 @@ export default function App() {
           />
         </section>
 
-        <aside className="bs-side-card">
-          <div className="bs-tabs">
+        <aside ref={sideCardRef} className="bs-side-card">
+          <div className="bs-tabs-row">
+            <div className="bs-tabs">
+              <button
+                type="button"
+                className={`bs-tab ${sideTab === 'stage' ? 'on' : ''}`}
+                onClick={() => setSideTab('stage')}
+              >
+                <Compass size={16} />
+                <span>Panggung</span>
+              </button>
+              <button
+                type="button"
+                className={`bs-tab ${sideTab === 'output' ? 'on' : ''}`}
+                onClick={() => setSideTab('output')}
+              >
+                <Terminal size={16} />
+                <span>Output</span>
+              </button>
+              <button
+                type="button"
+                className={`bs-tab ${sideTab === 'code' ? 'on' : ''}`}
+                onClick={() => setSideTab('code')}
+              >
+                <Code2 size={16} />
+                <span>Kode</span>
+              </button>
+              <button
+                type="button"
+                className={`bs-tab ${sideTab === 'guide' ? 'on' : ''}`}
+                onClick={() => setSideTab('guide')}
+              >
+                <BookOpen size={16} />
+                <span>Panduan</span>
+              </button>
+            </div>
             <button
               type="button"
-              className={`bs-tab ${sideTab === 'stage' ? 'on' : ''}`}
-              onClick={() => setSideTab('stage')}
+              className="bs-btn bs-btn-sm bs-back-editor-btn"
+              onClick={() =>
+                editorCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+              title="Kembali ke area blok"
             >
-              <Compass size={16} />
-              <span>Panggung</span>
-            </button>
-            <button
-              type="button"
-              className={`bs-tab ${sideTab === 'output' ? 'on' : ''}`}
-              onClick={() => setSideTab('output')}
-            >
-              <Terminal size={16} />
-              <span>Output</span>
-            </button>
-            <button
-              type="button"
-              className={`bs-tab ${sideTab === 'code' ? 'on' : ''}`}
-              onClick={() => setSideTab('code')}
-            >
-              <Code2 size={16} />
-              <span>Kode</span>
-            </button>
-            <button
-              type="button"
-              className={`bs-tab ${sideTab === 'guide' ? 'on' : ''}`}
-              onClick={() => setSideTab('guide')}
-            >
-              <BookOpen size={16} />
-              <span>Panduan</span>
+              <ArrowUp size={14} />
+              <span>Blok</span>
             </button>
           </div>
 

@@ -47,6 +47,9 @@ export default function ChallengeBox({
 
       {showHints && (
         <div className="bs-challenge-hints">
+          <div className="bs-challenge-goal-mobile">
+            <b>Tujuan:</b> {challenge.goal}
+          </div>
           {challenge.hints?.map((h, i) => (
             <div key={i}>• {h}</div>
           ))}

@@ -56,18 +56,22 @@ export default function TopBar({
   return (
     <header className="bs-topbar">
       <div className="bs-brand">
-        <img src="./logo.svg" alt="" width={36} height={36} />
-        <div>
-          <div className="bs-brand-title">Blockly Studio</div>
-          <div className="bs-brand-sub">Latihan Pemrograman Visual</div>
+        <div className="bs-brand-id">
+          <img src="./logo.svg" alt="" width={36} height={36} />
+          <div className="bs-brand-text">
+            <div className="bs-brand-title">Blockly Studio</div>
+            <div className="bs-brand-sub">Latihan Pemrograman Visual</div>
+          </div>
         </div>
 
-        <button type="button" className="bs-btn indigo" onClick={onOpenPresets}>
-          <FolderOpen size={16} />
-          <span>Contoh Latihan</span>
+        <button type="button" className="bs-btn indigo bs-btn-presets" onClick={onOpenPresets}>
+          <FolderOpen size={15} />
+          <span>
+            Contoh<span className="bs-hide-xs"> Latihan</span>
+          </span>
         </button>
 
-        <div className="bs-menu-wrap">
+        <div className="bs-menu-wrap bs-menu-file">
           <button
             type="button"
             className={`bs-btn ${openMenu === 'file' ? 'on' : ''}`}
@@ -76,7 +80,7 @@ export default function TopBar({
           >
             <FileCode2 size={15} />
             <span>File</span>
-            <ChevronDown size={14} />
+            <ChevronDown size={13} />
           </button>
 
           {openMenu === 'file' && (
@@ -121,7 +125,7 @@ export default function TopBar({
           )}
         </div>
 
-        <div className="bs-menu-wrap">
+        <div className="bs-menu-wrap bs-menu-view">
           <button
             type="button"
             className={`bs-btn ${openMenu === 'view' ? 'on' : ''}`}
@@ -130,7 +134,7 @@ export default function TopBar({
           >
             <SlidersHorizontal size={15} />
             <span>Tampilan</span>
-            <ChevronDown size={14} />
+            <ChevronDown size={13} />
           </button>
 
           {openMenu === 'view' && (
@@ -195,8 +199,10 @@ export default function TopBar({
         </div>
       </div>
 
+      <span className="bs-mobile-break" aria-hidden="true" />
+
       <div className="bs-controls">
-        <div className="bs-seg" title="Bahasa label blok">
+        <div className="bs-seg bs-lang-seg" title="Bahasa label blok">
           <button type="button" className={lang === 'en' ? 'on' : ''} onClick={() => onLangChange('en')}>
             EN
           </button>
@@ -205,58 +211,60 @@ export default function TopBar({
           </button>
         </div>
 
-        {running ? (
-          stepping ? (
+        <div className="bs-run-group">
+          {running ? (
+            stepping ? (
+              <>
+                <button
+                  key="top-step-next"
+                  type="button"
+                  className="bs-btn indigo"
+                  onClick={onStep}
+                  title="Jalankan 1 blok berikutnya"
+                >
+                  <StepForward size={15} />
+                  <span>Langkah</span>
+                </button>
+                <button
+                  key="top-continue"
+                  type="button"
+                  className="bs-btn primary"
+                  onClick={onContinue}
+                  title="Lanjutkan eksekusi sampai selesai"
+                >
+                  <Play size={15} fill="currentColor" />
+                  <span>Lanjut</span>
+                </button>
+                <button key="top-stop" type="button" className="bs-btn danger" onClick={onStop}>
+                  <Square size={14} fill="currentColor" />
+                  <span>Stop</span>
+                </button>
+              </>
+            ) : (
+              <button key="top-stop" type="button" className="bs-btn danger" onClick={onStop}>
+                <Square size={14} fill="currentColor" />
+                <span>Stop</span>
+              </button>
+            )
+          ) : (
             <>
               <button
-                key="top-step-next"
+                key="top-step"
                 type="button"
                 className="bs-btn indigo"
                 onClick={onStep}
-                title="Jalankan 1 blok berikutnya"
+                title="Jalankan langkah demi langkah (1 blok tiap klik)"
               >
-                <StepForward size={16} />
+                <StepForward size={15} />
                 <span>Langkah</span>
               </button>
-              <button
-                key="top-continue"
-                type="button"
-                className="bs-btn primary"
-                onClick={onContinue}
-                title="Lanjutkan eksekusi sampai selesai"
-              >
+              <button key="top-run" type="button" className="bs-btn primary" onClick={onRun}>
                 <Play size={16} fill="currentColor" />
-                <span>Lanjut</span>
-              </button>
-              <button key="top-stop" type="button" className="bs-btn danger" onClick={onStop}>
-                <Square size={16} fill="currentColor" />
-                <span>Stop</span>
+                <span>Jalankan</span>
               </button>
             </>
-          ) : (
-            <button key="top-stop" type="button" className="bs-btn danger" onClick={onStop}>
-              <Square size={16} fill="currentColor" />
-              <span>Stop</span>
-            </button>
-          )
-        ) : (
-          <>
-            <button
-              key="top-step"
-              type="button"
-              className="bs-btn indigo"
-              onClick={onStep}
-              title="Jalankan langkah demi langkah (1 blok tiap klik)"
-            >
-              <StepForward size={16} />
-              <span>Langkah</span>
-            </button>
-            <button key="top-run" type="button" className="bs-btn primary" onClick={onRun}>
-              <Play size={17} fill="currentColor" />
-              <span>Jalankan</span>
-            </button>
-          </>
-        )}
+          )}
+        </div>
       </div>
     </header>
   );
