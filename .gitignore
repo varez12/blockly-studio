@@ -13,7 +13,8 @@ dist-ssr/
 Thumbs.db
 desktop.ini
 
-# Editor
+# Editor & skrip lokal
 .vscode/*
 !.vscode/extensions.json
 .idea/
+push-github.bat
