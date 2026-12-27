@@ -66,7 +66,7 @@ if "%REMOTE_URL%"=="" (
 )
 
 echo [*] Remote target: !REMOTE_URL!
-echo [*] Menambahkan file proyek (node_modules ^& dist diabaikan .gitignore)...
+echo [*] Menambahkan file proyek ^(node_modules ^& dist diabaikan .gitignore^)...
 "%GIT_BIN%" add .
 
 :: Cek apakah ada perubahan yang siap di-commit
@@ -79,21 +79,47 @@ if errorlevel 1 (
     if "!COMMIT_MSG!"=="" set "COMMIT_MSG=Update Blockly Studio"
     "%GIT_BIN%" commit -m "!COMMIT_MSG!"
 ) else (
-    echo [*] Tidak ada perubahan baru untuk di-commit. Melanjutkan push...
+    echo [*] Tidak ada perubahan baru untuk di-commit. Melanjutkan sinkronisasi...
 )
 
+:: Sinkronkan bila repo GitHub sudah punya commit awal (mis. README.md) atau pembaruan lain
 echo.
-echo [*] Mengirim ke GitHub (branch main)...
+echo [*] Memeriksa sinkronisasi dengan GitHub ^(origin/main^)...
+"%GIT_BIN%" fetch origin main >nul 2>&1
+"%GIT_BIN%" rev-parse --verify origin/main >nul 2>&1
+if errorlevel 1 goto do_push
+
+"%GIT_BIN%" merge-base --is-ancestor origin/main HEAD >nul 2>&1
+if not errorlevel 1 goto do_push
+
+"%GIT_BIN%" merge-base HEAD origin/main >nul 2>&1
+if errorlevel 1 (
+    echo [*] Repo GitHub sudah berisi commit awal ^(mis. README.md^). Menggabungkan riwayat...
+    "%GIT_BIN%" pull origin main --allow-unrelated-histories --no-edit
+) else (
+    echo [*] Menarik perubahan terbaru dari GitHub ^(rebase^)...
+    "%GIT_BIN%" pull --rebase origin main
+)
+if errorlevel 1 (
+    echo.
+    echo [GAGAL] Terjadi konflik saat menggabungkan dengan GitHub.
+    echo     Selesaikan konflik lalu jalankan ulang push-github.bat.
+    echo.
+    pause
+    exit /b 1
+)
+
+:do_push
+echo.
+echo [*] Mengirim ke GitHub ^(branch main^)...
 "%GIT_BIN%" branch -M main
 "%GIT_BIN%" push -u origin main
 
 if errorlevel 1 (
     echo.
     echo [GAGAL] Push ke GitHub belum berhasil. Pastikan:
-    echo     1. Repositori kosong sudah dibuat di GitHub sesuai URL di atas.
+    echo     1. Repositori sudah dibuat di GitHub sesuai URL di atas.
     echo     2. Anda sudah login di jendela Git Credential Manager yang muncul.
-    echo     3. Jika repo di GitHub sudah berisi README awal, tarik dulu:
-    echo        "%GIT_BIN%" pull origin main --allow-unrelated-histories
 ) else (
     echo.
     echo [OK] Berhasil di-push ke GitHub!
