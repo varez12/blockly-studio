@@ -87,6 +87,7 @@ export default function App() {
   const [checkingChallenge, setCheckingChallenge] = useState(false);
   const [mobileTab, setMobileTab] = useState('blocks');
   const [hasBlocks, setHasBlocks] = useState(false);
+  const [flyoutOpen, setFlyoutOpen] = useState(false);
 
   const wsRef = useRef(null);
   const promptResolveRef = useRef(null);
@@ -371,8 +372,9 @@ export default function App() {
             }}
             onCodeChange={setCodes}
             onBlockCountChange={(count) => setHasBlocks(count > 0)}
+            onFlyoutChange={setFlyoutOpen}
           />
-          {!hasBlocks && !running && (
+          {!hasBlocks && !running && !flyoutOpen && (
             <div className="bs-empty-hint">
               <span>Kanvas masih kosong</span>
               <button

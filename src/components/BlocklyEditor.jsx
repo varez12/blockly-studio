@@ -102,6 +102,7 @@ export default function BlocklyEditor({
   onWorkspaceReady,
   onCodeChange,
   onBlockCountChange,
+  onFlyoutChange,
 }) {
   const hostRef = useRef(null);
   const wsRef = useRef(null);
@@ -150,6 +151,7 @@ export default function BlocklyEditor({
     let resizeHandler = null;
     let fontsDoneHandler = null;
     let resizeObserver = null;
+    let flyoutRafId = null;
 
     // Simpan & bersihkan workspace lama lebih dulu agar UI selalu sinkron
     if (wsRef.current) {
@@ -204,6 +206,16 @@ export default function BlocklyEditor({
         }
       }
 
+      const reportFlyout = () => {
+        try {
+          const flyVisible = Boolean(ws.getFlyout()?.isVisible?.());
+          const trashVisible = Boolean(ws.trashcan?.flyout?.isVisible?.());
+          onFlyoutChange?.(flyVisible || trashVisible);
+        } catch {
+          /* abaikan */
+        }
+      };
+
       const syncCode = () => {
         try {
           onCodeChange(generateCodes(ws));
@@ -212,10 +224,13 @@ export default function BlocklyEditor({
         } catch {
           /* abaikan */
         }
+        if (flyoutRafId) cancelAnimationFrame(flyoutRafId);
+        flyoutRafId = requestAnimationFrame(reportFlyout);
       };
 
       ws.addChangeListener(syncCode);
       syncCode();
+      reportFlyout();
 
       resizeHandler = () => Blockly.svgResize(ws);
       window.addEventListener('resize', resizeHandler);
@@ -239,6 +254,7 @@ export default function BlocklyEditor({
 
     return () => {
       cancelled = true;
+      if (flyoutRafId) cancelAnimationFrame(flyoutRafId);
       if (resizeObserver) resizeObserver.disconnect();
       if (resizeHandler) window.removeEventListener('resize', resizeHandler);
       if (fontsDoneHandler) {

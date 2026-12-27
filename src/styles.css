@@ -270,13 +270,13 @@ button, input, select { font: inherit; color: inherit; }
 }
 
 .bs-empty-hint {
+  display: none;
   position: absolute;
-  top: 1rem;
+  top: 3.7rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 20;
   pointer-events: none;
-  display: flex;
   align-items: center;
   gap: 0.55rem;
   background: rgba(255, 255, 255, 0.95);
@@ -1413,6 +1413,7 @@ button, input, select { font: inherit; color: inherit; }
     height: 100%;
   }
   .bs-empty-hint {
+    display: flex;
     top: 3.7rem;
     max-width: calc(100% - 1.4rem);
   }
