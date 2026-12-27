@@ -65,7 +65,7 @@ function getInitialWorkspaceState() {
   } catch {
     /* abaikan */
   }
-  return { state: PRESETS[1].state, presetId: PRESETS[1].id };
+  return { state: PRESETS[0].state, presetId: null };
 }
 
 function saveActivePresetId(id) {
