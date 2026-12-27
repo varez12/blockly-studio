@@ -1,5 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowUp, BookOpen, Code2, Compass, Terminal } from 'lucide-react';
+import {
+  Blocks,
+  BookOpen,
+  Code2,
+  Compass,
+  FolderOpen,
+  Play,
+  StepForward,
+  Terminal,
+} from 'lucide-react';
 import TopBar from './components/TopBar';
 import BlocklyEditor from './components/BlocklyEditor';
 import OutputPanel from './components/OutputPanel';
@@ -19,6 +28,12 @@ import { getChallengeForPreset, runChallengeCheck } from './lib/challenges';
 
 const SPEED_MS = { slow: 200, normal: 60, fast: 8 };
 const DEFAULT_STAGE = { sprite: 'robot', background: 'grid', softBackdrop: false };
+const SIDE_TABS = [
+  { id: 'stage', label: 'Panggung', Icon: Compass },
+  { id: 'output', label: 'Output', Icon: Terminal },
+  { id: 'code', label: 'Kode', Icon: Code2 },
+  { id: 'guide', label: 'Panduan', Icon: BookOpen },
+];
 
 function clearLegacyStorage() {
   try {
@@ -70,6 +85,8 @@ export default function App() {
   const [activePresetId, setActivePresetId] = useState(initialBoot.presetId);
   const [challengeResult, setChallengeResult] = useState(null);
   const [checkingChallenge, setCheckingChallenge] = useState(false);
+  const [mobileTab, setMobileTab] = useState('blocks');
+  const [hasBlocks, setHasBlocks] = useState(false);
 
   const wsRef = useRef(null);
   const promptResolveRef = useRef(null);
@@ -78,8 +95,11 @@ export default function App() {
   const abortCtrlRef = useRef(null);
   const stepCtrlRef = useRef(null);
   const stagePainterRef = useRef(null);
-  const editorCardRef = useRef(null);
-  const sideCardRef = useRef(null);
+
+  const selectMobileTab = (tab) => {
+    setMobileTab(tab);
+    if (tab !== 'blocks') setSideTab(tab);
+  };
 
   const sz = FONT_SIZES[fontSize] || FONT_SIZES.md;
   const activeChallenge = getChallengeForPreset(activePresetId);
@@ -94,11 +114,10 @@ export default function App() {
     if (!wsRef.current || running) return;
     unlockAudio();
     const isStageProgram = hasVisualStageBlocks(wsRef.current);
-    setSideTab(isStageProgram ? 'stage' : 'output');
+    const resultTab = isStageProgram ? 'stage' : 'output';
+    setSideTab(resultTab);
     if (!inStepMode && typeof window !== 'undefined' && window.innerWidth <= 960) {
-      requestAnimationFrame(() => {
-        sideCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+      setMobileTab(resultTab);
     }
     abortCtrlRef.current?.abort();
     const ctrl = new AbortController();
@@ -176,6 +195,11 @@ export default function App() {
     if (!running || !stepping) return;
     setStepping(false);
     setStepInfo(null);
+    if (typeof window !== 'undefined' && window.innerWidth <= 960 && wsRef.current) {
+      const resultTab = hasVisualStageBlocks(wsRef.current) ? 'stage' : 'output';
+      setSideTab(resultTab);
+      setMobileTab(resultTab);
+    }
     stepCtrlRef.current?.continueRun();
   };
 
@@ -237,6 +261,8 @@ export default function App() {
           setLoadSignal({ id: Date.now(), state: parsed });
           setActivePresetId(null);
           setChallengeResult(null);
+          setSideTab(hasVisualStageState(parsed) ? 'stage' : 'output');
+          setMobileTab('blocks');
           setTraceRows([]);
           setTraceVars([]);
           setTraceTruncated(false);
@@ -272,6 +298,7 @@ export default function App() {
   return (
     <div
       className="studio-shell"
+      data-mobile-view={mobileTab}
       style={{
         '--code-fs': sz.codeSize,
         '--tree-fs': `${sz.treeSize}px`,
@@ -298,8 +325,39 @@ export default function App() {
         stepping={stepping}
       />
 
+      {running && stepping && (
+        <div className="bs-mobile-stepbar bs-mobile-only">
+          <div className="bs-stepbar-info" title={stepInfo?.label || ''}>
+            <span className="bs-stepbar-num">Langkah #{stepInfo?.stepIndex ?? 0}</span>
+            <span className="bs-stepbar-lbl">
+              {stepInfo?.label ? `Siap: ${stepInfo.label}` : 'Memulai…'}
+            </span>
+          </div>
+          <div className="bs-stepbar-actions">
+            <button
+              type="button"
+              className="bs-btn indigo"
+              onClick={handleStep}
+              title="Jalankan 1 blok berikutnya"
+            >
+              <StepForward size={15} />
+              <span>Langkah</span>
+            </button>
+            <button
+              type="button"
+              className="bs-btn primary"
+              onClick={handleContinue}
+              title="Lanjutkan eksekusi sampai selesai"
+            >
+              <Play size={14} fill="currentColor" />
+              <span>Lanjut</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="bs-main">
-        <section ref={editorCardRef} className="bs-editor-card">
+        <section className="bs-editor-card">
           <BlocklyEditor
             lang={lang}
             fontSize={fontSize}
@@ -312,56 +370,39 @@ export default function App() {
               wsRef.current = ws;
             }}
             onCodeChange={setCodes}
+            onBlockCountChange={(count) => setHasBlocks(count > 0)}
           />
-        </section>
-
-        <aside ref={sideCardRef} className="bs-side-card">
-          <div className="bs-tabs-row">
-            <div className="bs-tabs">
+          {!hasBlocks && !running && (
+            <div className="bs-empty-hint">
+              <span>Kanvas masih kosong</span>
               <button
                 type="button"
-                className={`bs-tab ${sideTab === 'stage' ? 'on' : ''}`}
-                onClick={() => setSideTab('stage')}
+                className="bs-btn indigo bs-empty-hint-btn"
+                onClick={() => setShowPresets(true)}
               >
-                <Compass size={16} />
-                <span>Panggung</span>
-              </button>
-              <button
-                type="button"
-                className={`bs-tab ${sideTab === 'output' ? 'on' : ''}`}
-                onClick={() => setSideTab('output')}
-              >
-                <Terminal size={16} />
-                <span>Output</span>
-              </button>
-              <button
-                type="button"
-                className={`bs-tab ${sideTab === 'code' ? 'on' : ''}`}
-                onClick={() => setSideTab('code')}
-              >
-                <Code2 size={16} />
-                <span>Kode</span>
-              </button>
-              <button
-                type="button"
-                className={`bs-tab ${sideTab === 'guide' ? 'on' : ''}`}
-                onClick={() => setSideTab('guide')}
-              >
-                <BookOpen size={16} />
-                <span>Panduan</span>
+                <FolderOpen size={15} />
+                <span>Contoh Latihan</span>
               </button>
             </div>
-            <button
-              type="button"
-              className="bs-btn bs-btn-sm bs-back-editor-btn"
-              onClick={() =>
-                editorCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
-              title="Kembali ke area blok"
-            >
-              <ArrowUp size={14} />
-              <span>Blok</span>
-            </button>
+          )}
+        </section>
+
+        <aside className="bs-side-card">
+          <div className="bs-tabs">
+            {SIDE_TABS.map((t) => {
+              const TabIcon = t.Icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`bs-tab ${sideTab === t.id ? 'on' : ''}`}
+                  onClick={() => setSideTab(t.id)}
+                >
+                  <TabIcon size={16} />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {(sideTab === 'output' || sideTab === 'stage') && activeChallenge && (
@@ -440,6 +481,35 @@ export default function App() {
         </aside>
       </main>
 
+      <nav className="bs-mobile-nav bs-mobile-only" aria-label="Navigasi tampilan">
+        <button
+          type="button"
+          className={`bs-mnav-btn ${mobileTab === 'blocks' ? 'on' : ''}`}
+          onClick={() => selectMobileTab('blocks')}
+        >
+          <span className="bs-mnav-ic">
+            <Blocks size={19} />
+          </span>
+          <span>Blok</span>
+        </button>
+        {SIDE_TABS.map((t) => {
+          const TabIcon = t.Icon;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              className={`bs-mnav-btn ${mobileTab === t.id ? 'on' : ''}`}
+              onClick={() => selectMobileTab(t.id)}
+            >
+              <span className="bs-mnav-ic">
+                <TabIcon size={19} />
+              </span>
+              <span>{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
       {showPresets && (
         <PresetModal
           onPick={(p) => {
@@ -462,6 +532,7 @@ export default function App() {
             setRunError(null);
             setShowPresets(false);
             setSideTab(hasVisualStageState(p.state) ? 'stage' : 'output');
+            setMobileTab('blocks');
           }}
           onClose={() => setShowPresets(false)}
         />

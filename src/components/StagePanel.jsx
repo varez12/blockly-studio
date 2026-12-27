@@ -176,10 +176,12 @@ export default function StagePanel({
         >
           <img src={spriteMeta.img} alt={spriteMeta.labelId} className="bs-stage-pick-sprite" />
           <div className="bs-stage-pick-text">
-            <span className="bs-stage-pick-k">Sprite</span>
+            <div className="bs-stage-pick-top">
+              <span className="bs-stage-pick-k">Sprite</span>
+              <span className="bs-stage-pick-act">Ganti</span>
+            </div>
             <b className="bs-stage-pick-v">{spriteMeta.labelId}</b>
           </div>
-          <span className="bs-stage-pick-act">Ganti</span>
         </button>
 
         <button
@@ -191,10 +193,12 @@ export default function StagePanel({
         >
           <BackdropThumb backdrop={backdropMeta} className="bs-stage-pick-bg" />
           <div className="bs-stage-pick-text">
-            <span className="bs-stage-pick-k">Latar</span>
+            <div className="bs-stage-pick-top">
+              <span className="bs-stage-pick-k">Latar</span>
+              <span className="bs-stage-pick-act">Ganti</span>
+            </div>
             <b className="bs-stage-pick-v">{backdropMeta.labelId}</b>
           </div>
-          <span className="bs-stage-pick-act">Ganti</span>
         </button>
       </div>
 

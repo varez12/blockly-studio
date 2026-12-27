@@ -4,14 +4,85 @@ import {
   Download,
   FileCode2,
   FolderOpen,
+  Menu,
   Play,
   SlidersHorizontal,
   Square,
   StepForward,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import { FONT_SIZES } from '../lib/blocklyConfig';
+
+function ViewSettingsControls({
+  fontSize,
+  onFontSizeChange,
+  renderer,
+  onToggleRenderer,
+  palette,
+  onTogglePalette,
+}) {
+  return (
+    <>
+      <div className="bs-view-group">
+        <span className="bs-view-label">Ukuran Huruf & Blok</span>
+        <div className="bs-seg">
+          {Object.entries(FONT_SIZES).map(([k, info]) => (
+            <button
+              key={k}
+              type="button"
+              className={fontSize === k ? 'on' : ''}
+              onClick={() => onFontSizeChange(k)}
+            >
+              {info.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="bs-view-group">
+        <span className="bs-view-label">Bentuk Sudut Blok</span>
+        <div className="bs-seg">
+          <button
+            type="button"
+            className={renderer === 'thrasos' ? 'on' : ''}
+            onClick={() => renderer !== 'thrasos' && onToggleRenderer()}
+          >
+            Modern
+          </button>
+          <button
+            type="button"
+            className={renderer === 'geras' ? 'on' : ''}
+            onClick={() => renderer !== 'geras' && onToggleRenderer()}
+          >
+            Klasik
+          </button>
+        </div>
+      </div>
+
+      <div className="bs-view-group">
+        <span className="bs-view-label">Kecerahan Warna Blok</span>
+        <div className="bs-seg">
+          <button
+            type="button"
+            className={palette === 'segar' ? 'on' : ''}
+            onClick={() => palette !== 'segar' && onTogglePalette()}
+          >
+            Cerah
+          </button>
+          <button
+            type="button"
+            className={palette === 'soft' ? 'on' : ''}
+            onClick={() => palette !== 'soft' && onTogglePalette()}
+          >
+            Lembut
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
 
 export default function TopBar({
   lang,
@@ -33,12 +104,16 @@ export default function TopBar({
   running,
   stepping,
 }) {
-  const [openMenu, setOpenMenu] = useState(null); // 'file' | 'view' | null
+  const [openMenu, setOpenMenu] = useState(null); // 'file' | 'view' | 'mobile' | null
 
   useEffect(() => {
     if (!openMenu) return undefined;
     const onPointerDown = (e) => {
-      if (!e.target?.closest?.('.bs-menu-wrap')) {
+      if (
+        !e.target?.closest?.('.bs-menu-wrap') &&
+        !e.target?.closest?.('.bs-mobile-sheet') &&
+        !e.target?.closest?.('.bs-mobile-menu-btn')
+      ) {
         setOpenMenu(null);
       }
     };
@@ -64,14 +139,16 @@ export default function TopBar({
           </div>
         </div>
 
-        <button type="button" className="bs-btn indigo bs-btn-presets" onClick={onOpenPresets}>
+        <button
+          type="button"
+          className="bs-btn indigo bs-btn-presets bs-desktop-only"
+          onClick={onOpenPresets}
+        >
           <FolderOpen size={15} />
-          <span>
-            Contoh<span className="bs-hide-xs"> Latihan</span>
-          </span>
+          <span>Contoh Latihan</span>
         </button>
 
-        <div className="bs-menu-wrap bs-menu-file">
+        <div className="bs-menu-wrap bs-menu-file bs-desktop-only">
           <button
             type="button"
             className={`bs-btn ${openMenu === 'file' ? 'on' : ''}`}
@@ -125,7 +202,7 @@ export default function TopBar({
           )}
         </div>
 
-        <div className="bs-menu-wrap bs-menu-view">
+        <div className="bs-menu-wrap bs-menu-view bs-desktop-only">
           <button
             type="button"
             className={`bs-btn ${openMenu === 'view' ? 'on' : ''}`}
@@ -139,70 +216,21 @@ export default function TopBar({
 
           {openMenu === 'view' && (
             <div className="bs-dropdown bs-dropdown-view" role="dialog" aria-label="Pengaturan Tampilan">
-              <div className="bs-view-group">
-                <span className="bs-view-label">Ukuran Huruf & Blok</span>
-                <div className="bs-seg">
-                  {Object.entries(FONT_SIZES).map(([k, info]) => (
-                    <button
-                      key={k}
-                      type="button"
-                      className={fontSize === k ? 'on' : ''}
-                      onClick={() => onFontSizeChange(k)}
-                    >
-                      {info.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bs-view-group">
-                <span className="bs-view-label">Bentuk Sudut Blok</span>
-                <div className="bs-seg">
-                  <button
-                    type="button"
-                    className={renderer === 'thrasos' ? 'on' : ''}
-                    onClick={() => renderer !== 'thrasos' && onToggleRenderer()}
-                  >
-                    Modern
-                  </button>
-                  <button
-                    type="button"
-                    className={renderer === 'geras' ? 'on' : ''}
-                    onClick={() => renderer !== 'geras' && onToggleRenderer()}
-                  >
-                    Klasik
-                  </button>
-                </div>
-              </div>
-
-              <div className="bs-view-group">
-                <span className="bs-view-label">Kecerahan Warna Blok</span>
-                <div className="bs-seg">
-                  <button
-                    type="button"
-                    className={palette === 'segar' ? 'on' : ''}
-                    onClick={() => palette !== 'segar' && onTogglePalette()}
-                  >
-                    Cerah
-                  </button>
-                  <button
-                    type="button"
-                    className={palette === 'soft' ? 'on' : ''}
-                    onClick={() => palette !== 'soft' && onTogglePalette()}
-                  >
-                    Lembut
-                  </button>
-                </div>
-              </div>
+              <ViewSettingsControls
+                fontSize={fontSize}
+                onFontSizeChange={onFontSizeChange}
+                renderer={renderer}
+                onToggleRenderer={onToggleRenderer}
+                palette={palette}
+                onTogglePalette={onTogglePalette}
+              />
             </div>
           )}
         </div>
       </div>
 
-      <span className="bs-mobile-break" aria-hidden="true" />
-
       <div className="bs-controls">
-        <div className="bs-seg bs-lang-seg" title="Bahasa label blok">
+        <div className="bs-seg bs-lang-seg bs-desktop-only" title="Bahasa label blok">
           <button type="button" className={lang === 'en' ? 'on' : ''} onClick={() => onLangChange('en')}>
             EN
           </button>
@@ -218,7 +246,7 @@ export default function TopBar({
                 <button
                   key="top-step-next"
                   type="button"
-                  className="bs-btn indigo"
+                  className="bs-btn indigo bs-desktop-only"
                   onClick={onStep}
                   title="Jalankan 1 blok berikutnya"
                 >
@@ -228,7 +256,7 @@ export default function TopBar({
                 <button
                   key="top-continue"
                   type="button"
-                  className="bs-btn primary"
+                  className="bs-btn primary bs-desktop-only"
                   onClick={onContinue}
                   title="Lanjutkan eksekusi sampai selesai"
                 >
@@ -251,7 +279,7 @@ export default function TopBar({
               <button
                 key="top-step"
                 type="button"
-                className="bs-btn indigo"
+                className="bs-btn indigo bs-desktop-only"
                 onClick={onStep}
                 title="Jalankan langkah demi langkah (1 blok tiap klik)"
               >
@@ -259,13 +287,140 @@ export default function TopBar({
                 <span>Langkah</span>
               </button>
               <button key="top-run" type="button" className="bs-btn primary" onClick={onRun}>
-                <Play size={16} fill="currentColor" />
+                <Play size={15} fill="currentColor" />
                 <span>Jalankan</span>
               </button>
             </>
           )}
         </div>
+
+        <button
+          type="button"
+          className={`bs-btn bs-mobile-menu-btn bs-mobile-only ${openMenu === 'mobile' ? 'on' : ''}`}
+          onClick={() => setOpenMenu((m) => (m === 'mobile' ? null : 'mobile'))}
+          aria-label={openMenu === 'mobile' ? 'Tutup menu' : 'Buka menu'}
+          aria-expanded={openMenu === 'mobile'}
+        >
+          {openMenu === 'mobile' ? <X size={19} /> : <Menu size={19} />}
+        </button>
       </div>
+
+      {openMenu === 'mobile' && (
+        <>
+          <div
+            className="bs-mobile-sheet-backdrop"
+            onClick={() => setOpenMenu(null)}
+            aria-hidden="true"
+          />
+          <div className="bs-mobile-sheet" role="dialog" aria-label="Menu Blockly Studio">
+            <div className="bs-sheet-section">
+              <div className="bs-sheet-title">Latihan & Eksekusi</div>
+              <button
+                type="button"
+                className="bs-sheet-featured"
+                onClick={() => {
+                  setOpenMenu(null);
+                  onOpenPresets();
+                }}
+              >
+                <span className="bs-sheet-featured-ic">
+                  <FolderOpen size={19} />
+                </span>
+                <span className="bs-sheet-featured-txt">
+                  <b>Contoh Latihan</b>
+                  <small>Pilih contoh program siap pakai & uji logika</small>
+                </span>
+              </button>
+
+              {!running && (
+                <button
+                  type="button"
+                  className="bs-sheet-action-btn"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    onStep();
+                  }}
+                >
+                  <StepForward size={17} />
+                  <span>Mode Langkah demi Langkah</span>
+                </button>
+              )}
+            </div>
+
+            <div className="bs-sheet-section">
+              <div className="bs-sheet-title">Proyek (.json)</div>
+              <div className="bs-sheet-file-grid">
+                <label className="bs-sheet-tile">
+                  <Upload size={17} />
+                  <span>Buka</span>
+                  <input
+                    type="file"
+                    accept=".json,.blockly,application/json"
+                    hidden
+                    onChange={(e) => {
+                      setOpenMenu(null);
+                      onImportFile(e);
+                    }}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="bs-sheet-tile"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    onExportFile();
+                  }}
+                >
+                  <Download size={17} />
+                  <span>Simpan</span>
+                </button>
+                <button
+                  type="button"
+                  className="bs-sheet-tile danger"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    onClear();
+                  }}
+                >
+                  <Trash2 size={17} />
+                  <span>Bersihkan</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="bs-sheet-section">
+              <div className="bs-view-group">
+                <span className="bs-view-label">Bahasa Label Blok</span>
+                <div className="bs-seg">
+                  <button
+                    type="button"
+                    className={lang === 'en' ? 'on' : ''}
+                    onClick={() => onLangChange('en')}
+                  >
+                    English (EN)
+                  </button>
+                  <button
+                    type="button"
+                    className={lang === 'id' ? 'on' : ''}
+                    onClick={() => onLangChange('id')}
+                  >
+                    Indonesia (ID)
+                  </button>
+                </div>
+              </div>
+
+              <ViewSettingsControls
+                fontSize={fontSize}
+                onFontSizeChange={onFontSizeChange}
+                renderer={renderer}
+                onToggleRenderer={onToggleRenderer}
+                palette={palette}
+                onTogglePalette={onTogglePalette}
+              />
+            </div>
+          </div>
+        </>
+      )}
     </header>
   );
 }

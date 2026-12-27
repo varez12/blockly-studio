@@ -101,6 +101,7 @@ export default function BlocklyEditor({
   loadSignal,
   onWorkspaceReady,
   onCodeChange,
+  onBlockCountChange,
 }) {
   const hostRef = useRef(null);
   const wsRef = useRef(null);
@@ -126,10 +127,11 @@ export default function BlocklyEditor({
         forceRemeasureWorkspace(wsRef.current);
         resolveVerticalOverlaps(wsRef.current, 28);
         onCodeChange(generateCodes(wsRef.current));
+        onBlockCountChange?.(wsRef.current.getAllBlocks(false).length);
         try {
           const baseScale = FONT_SIZES[fontSize]?.scale || 1;
-          const targetScale = compactLayout ? Math.min(baseScale, 0.8) : baseScale;
-          const minScale = compactLayout ? 0.65 : 0.78;
+          const targetScale = compactLayout ? Math.min(baseScale, 0.85) : baseScale;
+          const minScale = compactLayout ? 0.68 : 0.78;
           wsRef.current.zoomToFit();
           const clamped = Math.max(minScale, Math.min(targetScale, wsRef.current.scale));
           wsRef.current.setScale(clamped);
@@ -147,6 +149,7 @@ export default function BlocklyEditor({
     let activeWs = null;
     let resizeHandler = null;
     let fontsDoneHandler = null;
+    let resizeObserver = null;
 
     // Simpan & bersihkan workspace lama lebih dulu agar UI selalu sinkron
     if (wsRef.current) {
@@ -168,7 +171,7 @@ export default function BlocklyEditor({
       applyBlocklyLocale(lang);
 
       const sz = FONT_SIZES[fontSize] || FONT_SIZES.md;
-      const startScale = compactLayout ? Math.min(sz.scale, 0.78) : sz.scale;
+      const startScale = compactLayout ? Math.min(sz.scale, 0.85) : sz.scale;
       const theme = createReadableTheme(palette, fontFamily, fontSize);
       const toolbox = buildToolbox(lang);
 
@@ -204,6 +207,7 @@ export default function BlocklyEditor({
       const syncCode = () => {
         try {
           onCodeChange(generateCodes(ws));
+          onBlockCountChange?.(ws.getAllBlocks(false).length);
           savedStateRef.current = Blockly.serialization.workspaces.save(ws);
         } catch {
           /* abaikan */
@@ -216,6 +220,16 @@ export default function BlocklyEditor({
       resizeHandler = () => Blockly.svgResize(ws);
       window.addEventListener('resize', resizeHandler);
 
+      if (typeof ResizeObserver !== 'undefined' && hostRef.current) {
+        resizeObserver = new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect && rect.width > 0 && rect.height > 0) {
+            Blockly.svgResize(ws);
+          }
+        });
+        resizeObserver.observe(hostRef.current);
+      }
+
       fontsDoneHandler = () => {
         forceRemeasureWorkspace(ws);
         resolveVerticalOverlaps(ws, 28);
@@ -225,6 +239,7 @@ export default function BlocklyEditor({
 
     return () => {
       cancelled = true;
+      if (resizeObserver) resizeObserver.disconnect();
       if (resizeHandler) window.removeEventListener('resize', resizeHandler);
       if (fontsDoneHandler) {
         document.fonts?.removeEventListener?.('loadingdone', fontsDoneHandler);

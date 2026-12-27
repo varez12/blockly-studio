@@ -25,8 +25,8 @@ export default function PresetModal({ onPick, onClose }) {
                 onClick={() => onPick(p)}
               >
                 <div className="bs-preset-top">
-                  <b>{p.title}</b>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                  <b className="bs-preset-title">{p.title}</b>
+                  <div className="bs-preset-badges">
                     {hasChallenge && (
                       <span className="bs-preset-check" title="Dilengkapi Cek Logika (Uji Kasus)">
                         <FlaskConical size={12} />
