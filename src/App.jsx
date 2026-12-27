@@ -17,69 +17,25 @@ import { createInitialStageState } from './lib/stageEngine';
 import { unlockAudio } from './lib/soundEngine';
 import { getChallengeForPreset, runChallengeCheck } from './lib/challenges';
 
-const AUTOSAVE_KEY = 'bs_workspace_autosave_v1';
-const PRESET_KEY = 'bs_active_preset_v1';
-const STAGE_DEFAULTS_KEY = 'bs_stage_defaults_v1';
 const SPEED_MS = { slow: 200, normal: 60, fast: 8 };
 const DEFAULT_STAGE = { sprite: 'robot', background: 'grid', softBackdrop: false };
 
-function getInitialStageDefaults() {
+function clearLegacyStorage() {
   try {
-    const raw = localStorage.getItem(STAGE_DEFAULTS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') {
-        return {
-          sprite: parsed.sprite || 'robot',
-          background: parsed.background || 'grid',
-          softBackdrop: Boolean(parsed.softBackdrop),
-        };
-      }
-    }
-  } catch {
-    /* abaikan */
-  }
-  return DEFAULT_STAGE;
-}
-
-function saveStageDefaults(next) {
-  try {
-    localStorage.setItem(STAGE_DEFAULTS_KEY, JSON.stringify(next));
-  } catch {
-    /* abaikan */
-  }
-}
-
-function getInitialWorkspaceState() {
-  try {
-    const raw = localStorage.getItem(AUTOSAVE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.blocks) {
-        return {
-          state: parsed,
-          presetId: localStorage.getItem(PRESET_KEY) || null,
-        };
-      }
-    }
-  } catch {
-    /* abaikan */
-  }
-  return { state: PRESETS[0].state, presetId: null };
-}
-
-function saveActivePresetId(id) {
-  try {
-    if (id) localStorage.setItem(PRESET_KEY, id);
-    else localStorage.removeItem(PRESET_KEY);
+    localStorage.removeItem('bs_workspace_autosave_v1');
+    localStorage.removeItem('bs_active_preset_v1');
+    localStorage.removeItem('bs_stage_defaults_v1');
   } catch {
     /* abaikan */
   }
 }
 
 export default function App() {
-  const initialBoot = useMemo(() => getInitialWorkspaceState(), []);
-  const initialStage = useMemo(() => getInitialStageDefaults(), []);
+  const initialBoot = useMemo(() => {
+    clearLegacyStorage();
+    return { state: PRESETS[0].state, presetId: null };
+  }, []);
+  const initialStage = DEFAULT_STAGE;
 
   const [lang, setLang] = useState('en');
   const [fontSize, setFontSize] = useState('md');
@@ -234,7 +190,6 @@ export default function App() {
   const updateStageDefaults = (patch) => {
     const next = { ...stageDefaults, ...patch };
     setStageDefaults(next);
-    saveStageDefaults(next);
     setStageState((prev) => ({
       ...prev,
       sprite: next.sprite,
@@ -274,7 +229,6 @@ export default function App() {
           }
           setLoadSignal({ id: Date.now(), state: parsed });
           setActivePresetId(null);
-          saveActivePresetId(null);
           setChallengeResult(null);
           setTraceRows([]);
           setTraceVars([]);
@@ -296,7 +250,6 @@ export default function App() {
     abortCtrlRef.current?.abort();
     setStageState(createInitialStageState(stageDefaults));
     setActivePresetId(null);
-    saveActivePresetId(null);
     setChallengeResult(null);
     if (wsRef.current.getAllBlocks(false).length > 0) {
       setLoadSignal({ id: Date.now(), state: PRESETS[0].state });
@@ -480,7 +433,6 @@ export default function App() {
             setLoadSignal({ id: Date.now(), state: p.state });
             const nextId = p.id === 'empty' ? null : p.id;
             setActivePresetId(nextId);
-            saveActivePresetId(nextId);
             setChallengeResult(null);
             setOutputText('');
             setVars([]);

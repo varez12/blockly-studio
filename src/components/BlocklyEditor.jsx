@@ -9,8 +9,6 @@ import {
   registerCustomBlocksAndGenerators,
 } from '../lib/blocklyConfig';
 
-const AUTOSAVE_KEY = 'bs_workspace_autosave_v1';
-
 async function waitFontsReady() {
   try {
     if (!document.fonts) return;
@@ -206,9 +204,7 @@ export default function BlocklyEditor({
       const syncCode = () => {
         try {
           onCodeChange(generateCodes(ws));
-          const snap = Blockly.serialization.workspaces.save(ws);
-          savedStateRef.current = snap;
-          localStorage.setItem(AUTOSAVE_KEY, JSON.stringify(snap));
+          savedStateRef.current = Blockly.serialization.workspaces.save(ws);
         } catch {
           /* abaikan */
         }

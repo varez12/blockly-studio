@@ -59,7 +59,7 @@ export default function TopBar({
         <img src="./logo.svg" alt="" width={36} height={36} />
         <div>
           <div className="bs-brand-title">Blockly Studio</div>
-          <div className="bs-brand-sub">Latihan Pemrograman Visual Offline</div>
+          <div className="bs-brand-sub">Latihan Pemrograman Visual</div>
         </div>
 
         <button type="button" className="bs-btn indigo" onClick={onOpenPresets}>

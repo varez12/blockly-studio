@@ -8,7 +8,7 @@ const GUIDE_ITEMS = [
   { name: 'Functions / Fungsi', color: '#d7ccc8', text: 'Membuat modul reusable: pakai return untuk Function atau tanpa return untuk Procedure.' },
   { name: 'Draw / Gambar (Turtle)', color: '#00acc1', text: 'Blok gambar khas Blockly: moveForward, turnRight/Left, warna acak/RGB, dan tulis teks di kanvas.' },
   { name: 'Sprite / Karakter', color: '#ff7043', text: 'Memilih karakter (Robot, Kura-kura, Pena, Roket, Astronot, Mobil, Burung, Kapal Selam), latar panggung, pantul tepi, dan sensor posisi/target.' },
-  { name: 'Sound / Suara (Music)', color: '#ec407a', text: 'Memainkan nada musik C4–E5 dan efek suara offline (cocok untuk latihan Function/Procedure).' },
+  { name: 'Sound / Suara (Music)', color: '#ec407a', text: 'Memainkan nada musik C4–E5 dan efek suara (cocok untuk latihan Function/Procedure).' },
 ];
 
 export default function GuidePanel() {
