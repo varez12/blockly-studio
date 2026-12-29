@@ -85,6 +85,10 @@ function ViewSettingsControls({
 }
 
 export default function TopBar({
+  appMode = 'studio',
+  onAppModeChange,
+  allowStep = true,
+  runLabel = 'Jalankan',
   lang,
   onLangChange,
   fontSize,
@@ -129,78 +133,104 @@ export default function TopBar({
   }, [openMenu]);
 
   return (
-    <header className="bs-topbar">
-      <div className="bs-brand">
-        <div className="bs-brand-id">
-          <img src="./logo.svg" alt="" width={36} height={36} />
-          <div className="bs-brand-text">
-            <div className="bs-brand-title">Blockly Studio</div>
-            <div className="bs-brand-sub">Latihan Pemrograman Visual</div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          className="bs-btn indigo bs-btn-presets bs-desktop-only"
-          onClick={onOpenPresets}
-        >
-          <FolderOpen size={15} />
-          <span>Contoh Latihan</span>
-        </button>
-
-        <div className="bs-menu-wrap bs-menu-file bs-desktop-only">
-          <button
-            type="button"
-            className={`bs-btn ${openMenu === 'file' ? 'on' : ''}`}
-            onClick={() => setOpenMenu((m) => (m === 'file' ? null : 'file'))}
-            aria-expanded={openMenu === 'file'}
-          >
-            <FileCode2 size={15} />
-            <span>File</span>
-            <ChevronDown size={13} />
-          </button>
-
-          {openMenu === 'file' && (
-            <div className="bs-dropdown" role="menu">
-              <label className="bs-dropdown-item">
-                <Upload size={15} />
-                <span>Buka Proyek (.json)</span>
-                <input
-                  type="file"
-                  accept=".json,.blockly,application/json"
-                  hidden
-                  onChange={(e) => {
-                    setOpenMenu(null);
-                    onImportFile(e);
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                className="bs-dropdown-item"
-                onClick={() => {
-                  setOpenMenu(null);
-                  onExportFile();
-                }}
-              >
-                <Download size={15} />
-                <span>Simpan Proyek (.json)</span>
-              </button>
-              <div className="bs-dropdown-sep" />
-              <button
-                type="button"
-                className="bs-dropdown-item danger"
-                onClick={() => {
-                  setOpenMenu(null);
-                  onClear();
-                }}
-              >
-                <Trash2 size={15} />
-                <span>Bersihkan Kanvas</span>
-              </button>
+    <>
+      <header className="bs-topbar">
+        <div className="bs-brand">
+          <div className="bs-brand-id">
+            <img src="./logo.svg" alt="" width={36} height={36} />
+            <div className="bs-brand-text">
+              <div className="bs-brand-title">Blockly Studio</div>
+              <div className="bs-brand-sub">Latihan Pemrograman Visual</div>
             </div>
+          </div>
+
+          <div className="bs-seg bs-mode-seg bs-desktop-only" role="tablist" aria-label="Mode Aplikasi">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={appMode === 'studio'}
+              className={appMode === 'studio' ? 'on' : ''}
+              onClick={() => onAppModeChange?.('studio')}
+            >
+              Blockly Studio
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={appMode === 'games'}
+              className={appMode === 'games' ? 'on' : ''}
+              onClick={() => onAppModeChange?.('games')}
+            >
+              Blockly Games
+            </button>
+          </div>
+
+          {appMode === 'studio' && (
+            <>
+              <button
+                type="button"
+                className="bs-btn indigo bs-btn-presets bs-desktop-only"
+                onClick={onOpenPresets}
+              >
+                <FolderOpen size={15} />
+                <span>Contoh Latihan</span>
+              </button>
+
+              <div className="bs-menu-wrap bs-menu-file bs-desktop-only">
+                <button
+                  type="button"
+                  className={`bs-btn ${openMenu === 'file' ? 'on' : ''}`}
+                  onClick={() => setOpenMenu((m) => (m === 'file' ? null : 'file'))}
+                  aria-expanded={openMenu === 'file'}
+                >
+                  <FileCode2 size={15} />
+                  <span>File</span>
+                  <ChevronDown size={13} />
+                </button>
+
+                {openMenu === 'file' && (
+                  <div className="bs-dropdown" role="menu">
+                    <label className="bs-dropdown-item">
+                      <Upload size={15} />
+                      <span>Buka Proyek (.json)</span>
+                      <input
+                        type="file"
+                        accept=".json,.blockly,application/json"
+                        hidden
+                        onChange={(e) => {
+                          setOpenMenu(null);
+                          onImportFile(e);
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="bs-dropdown-item"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onExportFile();
+                      }}
+                    >
+                      <Download size={15} />
+                      <span>Simpan Proyek (.json)</span>
+                    </button>
+                    <div className="bs-dropdown-sep" />
+                    <button
+                      type="button"
+                      className="bs-dropdown-item danger"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onClear();
+                      }}
+                    >
+                      <Trash2 size={15} />
+                      <span>Bersihkan Kanvas</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </>
           )}
-        </div>
 
         <div className="bs-menu-wrap bs-menu-view bs-desktop-only">
           <button
@@ -276,19 +306,21 @@ export default function TopBar({
             )
           ) : (
             <>
-              <button
-                key="top-step"
-                type="button"
-                className="bs-btn indigo bs-desktop-only"
-                onClick={onStep}
-                title="Jalankan langkah demi langkah (1 blok tiap klik)"
-              >
-                <StepForward size={15} />
-                <span>Langkah</span>
-              </button>
+              {allowStep && (
+                <button
+                  key="top-step"
+                  type="button"
+                  className="bs-btn indigo bs-desktop-only"
+                  onClick={onStep}
+                  title="Jalankan langkah demi langkah (1 blok tiap klik)"
+                >
+                  <StepForward size={15} />
+                  <span>Langkah</span>
+                </button>
+              )}
               <button key="top-run" type="button" className="bs-btn primary" onClick={onRun}>
                 <Play size={15} fill="currentColor" />
-                <span>Jalankan</span>
+                <span>{runLabel}</span>
               </button>
             </>
           )}
@@ -313,80 +345,102 @@ export default function TopBar({
             aria-hidden="true"
           />
           <div className="bs-mobile-sheet" role="dialog" aria-label="Menu Blockly Studio">
-            <div className="bs-sheet-section">
-              <div className="bs-sheet-title">Latihan & Eksekusi</div>
-              <button
-                type="button"
-                className="bs-sheet-featured"
-                onClick={() => {
-                  setOpenMenu(null);
-                  onOpenPresets();
-                }}
-              >
-                <span className="bs-sheet-featured-ic">
-                  <FolderOpen size={19} />
-                </span>
-                <span className="bs-sheet-featured-txt">
-                  <b>Contoh Latihan</b>
-                  <small>Pilih contoh program siap pakai & uji logika</small>
-                </span>
-              </button>
-
-              {!running && (
-                <button
-                  type="button"
-                  className="bs-sheet-action-btn"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onStep();
-                  }}
-                >
-                  <StepForward size={17} />
-                  <span>Mode Langkah demi Langkah</span>
-                </button>
-              )}
-            </div>
-
-            <div className="bs-sheet-section">
-              <div className="bs-sheet-title">Proyek (.json)</div>
-              <div className="bs-sheet-file-grid">
-                <label className="bs-sheet-tile">
-                  <Upload size={17} />
-                  <span>Buka</span>
-                  <input
-                    type="file"
-                    accept=".json,.blockly,application/json"
-                    hidden
-                    onChange={(e) => {
+            {appMode === 'studio' ? (
+              <>
+                <div className="bs-sheet-section">
+                  <div className="bs-sheet-title">Latihan & Eksekusi</div>
+                  <button
+                    type="button"
+                    className="bs-sheet-featured"
+                    onClick={() => {
                       setOpenMenu(null);
-                      onImportFile(e);
+                      onOpenPresets();
                     }}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="bs-sheet-tile"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onExportFile();
-                  }}
-                >
-                  <Download size={17} />
-                  <span>Simpan</span>
-                </button>
-                <button
-                  type="button"
-                  className="bs-sheet-tile danger"
-                  onClick={() => {
-                    setOpenMenu(null);
-                    onClear();
-                  }}
-                >
-                  <Trash2 size={17} />
-                  <span>Bersihkan</span>
-                </button>
-              </div>
-            </div>
+                  >
+                    <span className="bs-sheet-featured-ic">
+                      <FolderOpen size={19} />
+                    </span>
+                    <span className="bs-sheet-featured-txt">
+                      <b>Contoh Latihan</b>
+                      <small>Pilih contoh program siap pakai & uji logika</small>
+                    </span>
+                  </button>
+
+                  {!running && allowStep && (
+                    <button
+                      type="button"
+                      className="bs-sheet-action-btn"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onStep();
+                      }}
+                    >
+                      <StepForward size={17} />
+                      <span>Mode Langkah demi Langkah</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="bs-sheet-section">
+                  <div className="bs-sheet-title">Proyek (.json)</div>
+                  <div className="bs-sheet-file-grid">
+                    <label className="bs-sheet-tile">
+                      <Upload size={17} />
+                      <span>Buka</span>
+                      <input
+                        type="file"
+                        accept=".json,.blockly,application/json"
+                        hidden
+                        onChange={(e) => {
+                          setOpenMenu(null);
+                          onImportFile(e);
+                        }}
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="bs-sheet-tile"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onExportFile();
+                      }}
+                    >
+                      <Download size={17} />
+                      <span>Simpan</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="bs-sheet-tile danger"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onClear();
+                      }}
+                    >
+                      <Trash2 size={17} />
+                      <span>Bersihkan</span>
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              !running &&
+              allowStep && (
+                <div className="bs-sheet-section">
+                  <div className="bs-sheet-title">Eksekusi Misi</div>
+                  <button
+                    type="button"
+                    className="bs-sheet-action-btn"
+                    onClick={() => {
+                      setOpenMenu(null);
+                      onStep();
+                    }}
+                  >
+                    <StepForward size={17} />
+                    <span>Mode Langkah demi Langkah</span>
+                  </button>
+                </div>
+              )
+            )}
 
             <div className="bs-sheet-section">
               <div className="bs-view-group">
@@ -421,6 +475,28 @@ export default function TopBar({
           </div>
         </>
       )}
-    </header>
+      </header>
+
+      <div className="bs-mobile-modebar bs-mobile-only" role="tablist" aria-label="Pilih Mode Belajar">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={appMode === 'studio'}
+          className={`bs-mmode-tab ${appMode === 'studio' ? 'on' : ''}`}
+          onClick={() => onAppModeChange?.('studio')}
+        >
+          Blockly Studio
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={appMode === 'games'}
+          className={`bs-mmode-tab ${appMode === 'games' ? 'on' : ''}`}
+          onClick={() => onAppModeChange?.('games')}
+        >
+          Blockly Games
+        </button>
+      </div>
+    </>
   );
 }

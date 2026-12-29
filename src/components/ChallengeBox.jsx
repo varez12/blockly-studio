@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CheckCircle2, FlaskConical, HelpCircle, X, XCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FlaskConical, HelpCircle, RotateCcw, X, XCircle } from 'lucide-react';
 
 export default function ChallengeBox({
   challenge,
@@ -8,6 +8,8 @@ export default function ChallengeBox({
   disabled,
   onCheck,
   onDismissResult,
+  onBackToBlocks,
+  onResetCanvas,
 }) {
   const [showHints, setShowHints] = useState(false);
 
@@ -97,6 +99,30 @@ export default function ChallengeBox({
                 )}
               </div>
             ))}
+          </div>
+
+          <div className="bs-result-actions">
+            <button
+              type="button"
+              className="bs-btn bs-btn-sm"
+              onClick={onBackToBlocks || onDismissResult}
+            >
+              <ArrowLeft size={14} />
+              <span>Kembali ke Blok</span>
+            </button>
+            {onResetCanvas && (
+              <button
+                type="button"
+                className="bs-btn bs-btn-sm danger-soft"
+                onClick={() => {
+                  onResetCanvas();
+                  onBackToBlocks?.();
+                }}
+              >
+                <RotateCcw size={14} />
+                <span>Bersihkan Kanvas</span>
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -5,6 +5,7 @@ import 'blockly/blocks';
 import { javascriptGenerator, Order as JsOrder } from 'blockly/javascript';
 import { pythonGenerator, Order as PyOrder } from 'blockly/python';
 import { BACKDROP_CATALOG, SPRITE_CATALOG } from './stageCatalog';
+import { registerGameBlocksAndGenerators } from './gameBlocks';
 
 let blocksRegistered = false;
 let activeLocale = 'en';
@@ -26,24 +27,87 @@ export const THEME_COLOURS = {
     list: '#4db6ac',
     loop: '#a5d6a7',
     logic: '#d1c4e9',
-    math: '#2196f3',
+    math: '#64b5f6',
     text: '#ffca28',
     procedure: '#d7ccc8',
-    draw: '#00acc1',
-    sprite: '#ff7043',
-    sound: '#ec407a',
+    draw: '#26c6da',
+    sprite: '#ff8a65',
+    sound: '#f48fb1',
+    game_motion: '#b39ddb',
+    game_loop: '#81c784',
+    game_cond: '#4fc3f7',
+    game_action: '#ffb74d',
+    game_sensor: '#6ee7b7',
+    game_value: '#64b5f6',
+    game_logic: '#ce93d8',
+    game_movie: '#b39ddb',
+    game_movie_time: '#64b5f6',
+    game_colour: '#ffab91',
+    game_music_hat: '#e57373',
+    game_music_note: '#4db6ac',
+    game_music_pitch: '#9fa8da',
+    game_inst: '#4db6ac',
+    game_puzzle_org: '#81c784',
+    game_puzzle_pic: '#4dd0e1',
+    game_puzzle_trait: '#d1c4e9',
   },
   soft: {
     variable: '#f8bbd0',
     list: '#80cbc4',
     loop: '#c8e6c9',
     logic: '#e1bee7',
-    math: '#64b5f6',
+    math: '#90caf9',
     text: '#ffe082',
     procedure: '#e0d6d2',
     draw: '#4dd0e1',
     sprite: '#ffab91',
-    sound: '#f48fb1',
+    sound: '#f8bbd0',
+    game_motion: '#d1c4e9',
+    game_loop: '#a5d6a7',
+    game_cond: '#81d4fa',
+    game_action: '#ffcc80',
+    game_sensor: '#a7f3d0',
+    game_value: '#90caf9',
+    game_logic: '#e1bee7',
+    game_movie: '#d1c4e9',
+    game_movie_time: '#90caf9',
+    game_colour: '#ffccbc',
+    game_music_hat: '#ef9a9a',
+    game_music_note: '#80cbc4',
+    game_music_pitch: '#c5cae9',
+    game_inst: '#80cbc4',
+    game_puzzle_org: '#a5d6a7',
+    game_puzzle_pic: '#80deea',
+    game_puzzle_trait: '#e1bee7',
+  },
+  games: {
+    variable: '#c62828',
+    list: '#00796b',
+    loop: '#2e7d32',
+    logic: '#5e35b1',
+    math: '#1565c0',
+    text: '#00796b',
+    procedure: '#7b1fa2',
+    draw: '#00838f',
+    sprite: '#d84315',
+    sound: '#c2185b',
+    game_motion: '#7b4ce2',
+    game_loop: '#2e7d32',
+    game_cond: '#0277bd',
+    game_action: '#d84315',
+    game_sensor: '#00796b',
+    game_value: '#1d4ed8',
+    game_logic: '#5e35b1',
+    game_movie: '#17826c',
+    game_movie_time: '#9c366b',
+    game_colour: '#a15c38',
+    game_music_hat: '#a14949',
+    game_music_note: '#1b7f68',
+    game_music_pitch: '#5b67a8',
+    game_inst: '#1b7f68',
+    game_puzzle_org: '#2e7d32',
+    game_puzzle_pic: '#0277bd',
+    game_puzzle_trait: '#6d28d9',
   },
 };
 
@@ -112,7 +176,7 @@ function registerDrawAndSpriteBlocks() {
         new Blockly.FieldDropdown(() =>
           isIdLocale()
             ? [['turun (gambar)', 'DOWN'], ['angkat', 'UP']]
-            : [['down', 'DOWN'], ['up', 'UP']]
+            : [['up', 'UP'], ['down', 'DOWN']]
         ),
         'STATE'
       );
@@ -120,7 +184,7 @@ function registerDrawAndSpriteBlocks() {
 
   defineStatementBlock('turtle_colour', 'draw_blocks', function () {
     this.appendDummyInput()
-      .appendField(isIdLocale() ? 'warna pena' : 'pen color')
+      .appendField(isIdLocale() ? 'atur warna ke' : 'set colour to')
       .appendField(
         new Blockly.FieldDropdown(() =>
           isIdLocale()
@@ -160,7 +224,7 @@ function registerDrawAndSpriteBlocks() {
   defineStatementBlock('turtle_width', 'draw_blocks', function () {
     this.appendValueInput('WIDTH')
       .setCheck('Number')
-      .appendField(isIdLocale() ? 'tebal pena' : 'pen width');
+      .appendField(isIdLocale() ? 'tebal pena' : 'set width to');
   });
 
   defineStatementBlock('turtle_print', 'draw_blocks', function () {
@@ -410,6 +474,7 @@ export function registerCustomBlocksAndGenerators() {
   ]);
 
   registerDrawAndSpriteBlocks();
+  registerGameBlocksAndGenerators(isIdLocale);
 
   // JavaScript Generator
   javascriptGenerator.INFINITE_LOOP_TRAP =
@@ -689,7 +754,7 @@ export function buildToolbox(lang = 'en') {
     ],
     [
       isId ? 'Matematika' : 'Math',
-      '#2196f3',
+      '#64b5f6',
       ['math_number', 'math_arithmetic', 'math_single', 'math_round', 'math_modulo', 'math_random_int', 'math_number_property', 'math_constrain'].map(
         (type) => ({ kind: 'block', type })
       ),
@@ -762,9 +827,9 @@ export function buildToolbox(lang = 'en') {
       { kind: 'category', name: isId ? 'Variabel' : 'Variables', colour: '#ef9a9a', custom: 'VARIABLE' },
       { kind: 'category', name: isId ? 'Fungsi' : 'Functions', colour: '#d7ccc8', custom: 'PROCEDURE' },
       { kind: 'sep' },
-      { kind: 'category', name: isId ? 'Gambar' : 'Draw', colour: '#00acc1', contents: drawBlocks },
-      { kind: 'category', name: 'Sprite', colour: '#ff7043', contents: spriteBlocks },
-      { kind: 'category', name: isId ? 'Suara' : 'Sound', colour: '#ec407a', contents: soundBlocks },
+      { kind: 'category', name: isId ? 'Gambar' : 'Draw', colour: '#26c6da', contents: drawBlocks },
+      { kind: 'category', name: 'Sprite', colour: '#ff8a65', contents: spriteBlocks },
+      { kind: 'category', name: isId ? 'Suara' : 'Sound', colour: '#f48fb1', contents: soundBlocks },
     ],
   };
 }
@@ -847,7 +912,14 @@ export function generateCodes(workspace) {
     .replace(/__show\((.*), false\);/g, 'write($1);')
     .replace(/\(await __ask\((.*), (true|false)\)\)/g, 'promptInput($1)')
     .replace(/await __stage\./g, '')
-    .replace(/__stage\./g, '');
+    .replace(/__stage\./g, '')
+    .replace(/await __maze\./g, '')
+    .replace(/__maze\./g, '')
+    .replace(/__bird\./g, '')
+    .replace(/__movie\.colour\(/g, 'penColour(')
+    .replace(/__movie\./g, '')
+    .replace(/await __music\./g, '')
+    .replace(/__music\./g, '');
 
   const python = pythonGenerator.workspaceToCode(workspace);
   return { js: cleanJs.trim(), python: python.trim() };

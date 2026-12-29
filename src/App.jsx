@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Blocks,
   BookOpen,
@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import TopBar from './components/TopBar';
 import BlocklyEditor from './components/BlocklyEditor';
+import GamesWorkspace from './components/GamesWorkspace';
 import OutputPanel from './components/OutputPanel';
 import StagePanel from './components/StagePanel';
 import CodePanel from './components/CodePanel';
@@ -85,11 +86,23 @@ export default function App() {
   const [activePresetId, setActivePresetId] = useState(initialBoot.presetId);
   const [challengeResult, setChallengeResult] = useState(null);
   const [checkingChallenge, setCheckingChallenge] = useState(false);
+  const [appMode, setAppMode] = useState('studio');
+  const [gamesRun, setGamesRun] = useState({ running: false, stepping: false, stepInfo: null });
+  const [gamesHeaderMeta, setGamesHeaderMeta] = useState({ canStep: true, runLabel: 'Jalankan' });
   const [mobileTab, setMobileTab] = useState('blocks');
   const [hasBlocks, setHasBlocks] = useState(false);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
 
   const wsRef = useRef(null);
+  const studioSavedStateRef = useRef(initialBoot.state);
+  const gamesSessionRef = useRef({
+    unitId: 'maze',
+    level: 1,
+    seeds: {},
+    workspaces: {},
+    solvedKeys: [],
+  });
+  const gamesActionsRef = useRef({});
   const promptResolveRef = useRef(null);
   const speedMsRef = useRef(SPEED_MS.normal);
   const mutedRef = useRef(false);
@@ -286,6 +299,7 @@ export default function App() {
     setActivePresetId(null);
     setChallengeResult(null);
     if (wsRef.current.getAllBlocks(false).length > 0) {
+      studioSavedStateRef.current = PRESETS[0].state;
       setLoadSignal({ id: Date.now(), state: PRESETS[0].state });
       setOutputText('');
       setVars([]);
@@ -296,9 +310,51 @@ export default function App() {
     }
   };
 
+  const handleAppModeChange = (nextMode) => {
+    if (nextMode === appMode) return;
+    abortCtrlRef.current?.abort();
+    if (appMode === 'games') {
+      gamesActionsRef.current?.save?.();
+    }
+    gamesActionsRef.current?.stop?.();
+    setLoadSignal(null);
+    if (nextMode === 'studio') {
+      studioSavedStateRef.current = PRESETS[0].state;
+      setActivePresetId(null);
+      setChallengeResult(null);
+      setOutputText('');
+      setVars([]);
+      setTraceRows([]);
+      setTraceVars([]);
+      setTraceTruncated(false);
+      setRunError(null);
+      setHasBlocks(false);
+      setStageState(createInitialStageState(stageDefaults));
+    }
+    setRunning(false);
+    setStepping(false);
+    setStepInfo(null);
+    setGamesRun({ running: false, stepping: false, stepInfo: null });
+    setAppMode(nextMode);
+  };
+
+  const handleGamesRunState = useCallback((next) => setGamesRun(next), []);
+  const handleGamesMeta = useCallback((meta) => setGamesHeaderMeta(meta), []);
+
+  const isGames = appMode === 'games';
+  const activeRunning = isGames ? gamesRun.running : running;
+  const activeStepping = isGames ? gamesRun.stepping : stepping;
+  const activeStepInfo = isGames ? gamesRun.stepInfo : stepInfo;
+  const dispatchRun = () => (isGames ? gamesActionsRef.current.run?.() : handleRun());
+  const dispatchStep = () => (isGames ? gamesActionsRef.current.step?.() : handleStep());
+  const dispatchContinue = () =>
+    isGames ? gamesActionsRef.current.continueRun?.() : handleContinue();
+  const dispatchStop = () => (isGames ? gamesActionsRef.current.stop?.() : handleStop());
+
   return (
     <div
       className="studio-shell"
+      data-app-mode={appMode}
       data-mobile-view={mobileTab}
       style={{
         '--code-fs': sz.codeSize,
@@ -306,6 +362,10 @@ export default function App() {
       }}
     >
       <TopBar
+        appMode={appMode}
+        onAppModeChange={handleAppModeChange}
+        allowStep={isGames ? gamesHeaderMeta.canStep : true}
+        runLabel={isGames ? gamesHeaderMeta.runLabel : 'Jalankan'}
         lang={lang}
         onLangChange={setLang}
         fontSize={fontSize}
@@ -318,27 +378,27 @@ export default function App() {
         onImportFile={handleImport}
         onExportFile={handleExport}
         onClear={handleClear}
-        onRun={handleRun}
-        onStep={handleStep}
-        onContinue={handleContinue}
-        onStop={handleStop}
-        running={running}
-        stepping={stepping}
+        onRun={dispatchRun}
+        onStep={dispatchStep}
+        onContinue={dispatchContinue}
+        onStop={dispatchStop}
+        running={activeRunning}
+        stepping={activeStepping}
       />
 
-      {running && stepping && (
+      {activeRunning && activeStepping && (
         <div className="bs-mobile-stepbar bs-mobile-only">
-          <div className="bs-stepbar-info" title={stepInfo?.label || ''}>
-            <span className="bs-stepbar-num">Langkah #{stepInfo?.stepIndex ?? 0}</span>
+          <div className="bs-stepbar-info" title={activeStepInfo?.label || ''}>
+            <span className="bs-stepbar-num">Langkah #{activeStepInfo?.stepIndex ?? 0}</span>
             <span className="bs-stepbar-lbl">
-              {stepInfo?.label ? `Siap: ${stepInfo.label}` : 'Memulai…'}
+              {activeStepInfo?.label ? `Siap: ${activeStepInfo.label}` : 'Memulai…'}
             </span>
           </div>
           <div className="bs-stepbar-actions">
             <button
               type="button"
               className="bs-btn indigo"
-              onClick={handleStep}
+              onClick={dispatchStep}
               title="Jalankan 1 blok berikutnya"
             >
               <StepForward size={15} />
@@ -347,7 +407,7 @@ export default function App() {
             <button
               type="button"
               className="bs-btn primary"
-              onClick={handleContinue}
+              onClick={dispatchContinue}
               title="Lanjutkan eksekusi sampai selesai"
             >
               <Play size={14} fill="currentColor" />
@@ -357,37 +417,66 @@ export default function App() {
         </div>
       )}
 
-      <main className="bs-main">
-        <section className="bs-editor-card">
-          <BlocklyEditor
-            lang={lang}
-            fontSize={fontSize}
-            fontFamily="lexend"
-            renderer={renderer}
-            palette={palette}
-            initialState={initialBoot.state}
-            loadSignal={loadSignal}
-            onWorkspaceReady={(ws) => {
-              wsRef.current = ws;
-            }}
-            onCodeChange={setCodes}
-            onBlockCountChange={(count) => setHasBlocks(count > 0)}
-            onFlyoutChange={setFlyoutOpen}
-          />
-          {!hasBlocks && !running && !flyoutOpen && (
-            <div className="bs-empty-hint">
-              <span>Kanvas masih kosong</span>
-              <button
-                type="button"
-                className="bs-btn indigo bs-empty-hint-btn"
-                onClick={() => setShowPresets(true)}
-              >
-                <FolderOpen size={15} />
-                <span>Contoh Latihan</span>
-              </button>
-            </div>
-          )}
-        </section>
+      {isGames ? (
+        <GamesWorkspace
+          lang={lang}
+          fontSize={fontSize}
+          renderer={renderer}
+          palette={palette}
+          speed={speed}
+          sessionRef={gamesSessionRef}
+          onSpeedChange={(next) => {
+            setSpeed(next);
+            speedMsRef.current = SPEED_MS[next] ?? SPEED_MS.normal;
+          }}
+          muted={muted}
+          onToggleMute={() => {
+            const next = !muted;
+            mutedRef.current = next;
+            setMuted(next);
+            if (!next) unlockAudio();
+          }}
+          running={gamesRun.running}
+          stepping={gamesRun.stepping}
+          stepInfo={gamesRun.stepInfo}
+          onRunStateChange={handleGamesRunState}
+          actionsRef={gamesActionsRef}
+          onUnitHeaderMeta={handleGamesMeta}
+          onGoStudio={() => handleAppModeChange('studio')}
+        />
+      ) : (
+        <>
+          <main className="bs-main">
+            <section className="bs-editor-card">
+              <BlocklyEditor
+                lang={lang}
+                fontSize={fontSize}
+                fontFamily="lexend"
+                renderer={renderer}
+                palette={palette}
+                initialState={studioSavedStateRef.current}
+                loadSignal={loadSignal}
+                onWorkspaceReady={(ws) => {
+                  wsRef.current = ws;
+                }}
+                onCodeChange={setCodes}
+                onBlockCountChange={(count) => setHasBlocks(count > 0)}
+                onFlyoutChange={setFlyoutOpen}
+              />
+              {!hasBlocks && !running && !flyoutOpen && (
+                <div className="bs-empty-hint">
+                  <span>Kanvas masih kosong</span>
+                  <button
+                    type="button"
+                    className="bs-btn indigo bs-empty-hint-btn"
+                    onClick={() => setShowPresets(true)}
+                  >
+                    <FolderOpen size={15} />
+                    <span>Contoh Latihan</span>
+                  </button>
+                </div>
+              )}
+            </section>
 
         <aside className="bs-side-card">
           <div className="bs-tabs">
@@ -416,6 +505,11 @@ export default function App() {
               disabled={running}
               onCheck={handleCheckChallenge}
               onDismissResult={() => setChallengeResult(null)}
+              onBackToBlocks={() => {
+                setChallengeResult(null);
+                setMobileTab('blocks');
+              }}
+              onResetCanvas={handleClear}
             />
           )}
 
@@ -511,6 +605,8 @@ export default function App() {
           );
         })}
       </nav>
+      </>
+      )}
 
       {showPresets && (
         <PresetModal

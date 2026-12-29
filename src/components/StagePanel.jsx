@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Contrast, ImageDown, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { Contrast, ImageDown, Maximize2, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { getBackdropMeta, getSpriteMeta } from '../lib/stageCatalog';
 import { preloadStageAssets, renderStage, STAGE_HEIGHT, STAGE_WIDTH } from '../lib/stageEngine';
 import { BackdropThumb } from './StagePickerModal';
@@ -28,26 +28,34 @@ export default function StagePanel({
   error,
 }) {
   const canvasRef = useRef(null);
+  const zoomCanvasRef = useRef(null);
   const latestStateRef = useRef(stageState);
   const [hoverPos, setHoverPos] = useState(null);
+  const [expanded, setExpanded] = useState(false);
 
   latestStateRef.current = stageState;
 
   const paintCanvas = useCallback((state) => {
-    const canvas = canvasRef.current;
-    if (!canvas || !state) return;
     latestStateRef.current = state;
+    if (!state) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (canvas.width !== STAGE_WIDTH * dpr || canvas.height !== STAGE_HEIGHT * dpr) {
-      canvas.width = STAGE_WIDTH * dpr;
-      canvas.height = STAGE_HEIGHT * dpr;
+    for (const canvas of [canvasRef.current, zoomCanvasRef.current]) {
+      if (!canvas) continue;
+      if (canvas.width !== STAGE_WIDTH * dpr || canvas.height !== STAGE_HEIGHT * dpr) {
+        canvas.width = STAGE_WIDTH * dpr;
+        canvas.height = STAGE_HEIGHT * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      renderStage(ctx, STAGE_WIDTH, STAGE_HEIGHT, state);
+      ctx.restore();
     }
-    const ctx = canvas.getContext('2d');
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    renderStage(ctx, STAGE_WIDTH, STAGE_HEIGHT, state);
-    ctx.restore();
   }, []);
+
+  useEffect(() => {
+    if (expanded) requestAnimationFrame(() => paintCanvas(latestStateRef.current));
+  }, [expanded, paintCanvas]);
 
   useEffect(() => {
     const unsub = preloadStageAssets(() => paintCanvas(latestStateRef.current));
@@ -130,6 +138,15 @@ export default function StagePanel({
             title={muted ? 'Nyalakan suara' : 'Bisukan suara'}
           >
             {muted ? <VolumeX size={15} /> : <Volume2 size={15} />}
+          </button>
+          <button
+            type="button"
+            className="bs-btn"
+            onClick={() => setExpanded(true)}
+            title="Perbesar area panggung"
+            aria-label="Perbesar area panggung"
+          >
+            <Maximize2 size={15} />
           </button>
           <button
             type="button"
@@ -221,6 +238,26 @@ export default function StagePanel({
         <pre className="bs-console bs-stage-mini-log" aria-live="polite">
           {outputText}
         </pre>
+      )}
+
+      {expanded && (
+        <div className="bs-backdrop" onClick={() => setExpanded(false)}>
+          <div className="bs-modal bs-stage-zoom-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="bs-modal-head">
+              <h2>Pratinjau Panggung Diperbesar</h2>
+              <button type="button" className="bs-btn" onClick={() => setExpanded(false)} aria-label="Tutup">
+                <X size={18} />
+              </button>
+            </div>
+            <div className="bs-stage-wrap">
+              <canvas
+                ref={zoomCanvasRef}
+                className="bs-stage-canvas"
+                style={{ aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}` }}
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

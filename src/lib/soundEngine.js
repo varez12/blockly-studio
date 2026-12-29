@@ -1,4 +1,11 @@
 const NOTE_FREQS = {
+  C3: 130.81,
+  D3: 146.83,
+  E3: 164.81,
+  F3: 174.61,
+  G3: 196.0,
+  A3: 220.0,
+  B3: 246.94,
   C4: 261.63,
   D4: 293.66,
   E4: 329.63,
@@ -9,6 +16,18 @@ const NOTE_FREQS = {
   C5: 523.25,
   D5: 587.33,
   E5: 659.25,
+};
+
+const INSTRUMENT_PROFILES = {
+  piano: { wave: 'triangle', gain: 0.28, cutoff: 0 },
+  flute: { wave: 'sine', gain: 0.26, cutoff: 0 },
+  violin: { wave: 'sawtooth', gain: 0.16, cutoff: 1450 },
+  guitar: { wave: 'triangle', gain: 0.27, cutoff: 1800 },
+  marimba: { wave: 'sine', gain: 0.32, cutoff: 0 },
+  trumpet: { wave: 'sawtooth', gain: 0.2, cutoff: 1800 },
+  banjo: { wave: 'triangle', gain: 0.28, cutoff: 2600 },
+  drum: { wave: 'triangle', gain: 0.32, cutoff: 340 },
+  choir: { wave: 'sine', gain: 0.25, cutoff: 1200 },
 };
 
 let sharedCtx = null;
@@ -61,7 +80,15 @@ async function ensureRunningCtx() {
   }
 }
 
-function scheduleTone(ctx, freq, startOffsetSec = 0, durationSec = 0.25, type = 'triangle', gainLevel = 0.28) {
+function scheduleTone(
+  ctx,
+  freq,
+  startOffsetSec = 0,
+  durationSec = 0.25,
+  type = 'triangle',
+  gainLevel = 0.28,
+  cutoffHz = 0
+) {
   const start = ctx.currentTime + Math.max(0, startOffsetSec);
   const dur = Math.max(0.05, Math.min(2.5, Number(durationSec) || 0.25));
   const osc = ctx.createOscillator();
@@ -78,26 +105,51 @@ function scheduleTone(ctx, freq, startOffsetSec = 0, durationSec = 0.25, type = 
   gain.gain.linearRampToValueAtTime(gainLevel * 0.85, holdEnd);
   gain.gain.exponentialRampToValueAtTime(0.0008, start + dur);
 
-  osc.connect(gain);
+  if (cutoffHz > 0 && ctx.createBiquadFilter) {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(cutoffHz, start);
+    osc.connect(filter);
+    filter.connect(gain);
+  } else {
+    osc.connect(gain);
+  }
+
   gain.connect(ctx.destination);
   osc.start(start);
   osc.stop(start + dur + 0.02);
 }
 
-export async function playToneHz(freq, durationSec = 0.25, type = 'triangle', gainLevel = 0.28) {
+export async function playToneHz(
+  freq,
+  durationSec = 0.25,
+  type = 'triangle',
+  gainLevel = 0.28,
+  cutoffHz = 0
+) {
   try {
     const ctx = await ensureRunningCtx();
     if (!ctx) return;
-    scheduleTone(ctx, freq, 0, durationSec, type, gainLevel);
+    scheduleTone(ctx, freq, 0, durationSec, type, gainLevel, cutoffHz);
   } catch {
     /* abaikan bila audio diblokir browser */
   }
 }
 
-export async function playMusicalNote(noteName = 'C4', durationSec = 0.25, muted = false) {
+export async function playInstrumentNote(
+  noteName = 'C4',
+  durationSec = 0.25,
+  instrument = 'piano',
+  muted = false
+) {
   if (muted) return;
   const freq = NOTE_FREQS[String(noteName).toUpperCase()] || NOTE_FREQS.C4;
-  await playToneHz(freq, durationSec, 'triangle', 0.28);
+  const prof = INSTRUMENT_PROFILES[instrument] || INSTRUMENT_PROFILES.piano;
+  await playToneHz(freq, durationSec, prof.wave, prof.gain, prof.cutoff);
+}
+
+export async function playMusicalNote(noteName = 'C4', durationSec = 0.25, muted = false) {
+  await playInstrumentNote(noteName, durationSec, 'piano', muted);
 }
 
 export async function playSoundFx(kind = 'pop', muted = false) {
