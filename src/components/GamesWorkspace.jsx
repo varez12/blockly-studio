@@ -143,6 +143,7 @@ export default function GamesWorkspace({
   onRunStateChange,
   actionsRef,
   onUnitHeaderMeta,
+  onSessionChange,
   onGoStudio,
 }) {
   const [unitId, setUnitId] = useState(() => sessionRef?.current?.unitId || 'maze');
@@ -154,7 +155,7 @@ export default function GamesWorkspace({
   );
   const localWorkspacesRef = useRef({});
   const seed = seedsMap[`${unitId}-${level}`] ?? 1;
-  const [rightTab, setRightTab] = useState('visual'); // 'visual' | 'code' | 'guide'
+  const [rightTab, setRightTab] = useState(() => sessionRef?.current?.rightTab || 'visual'); // 'visual' | 'code' | 'guide'
   const [mobileTab, setMobileTab] = useState('blocks'); // 'blocks' | 'visual' | 'code' | 'guide'
   const [showPickerModal, setShowPickerModal] = useState(false);
   const [showZoomStage, setShowZoomStage] = useState(false);
@@ -252,8 +253,9 @@ export default function GamesWorkspace({
     (targetKey, serializedState) => {
       if (!targetKey || !serializedState) return;
       getWorkspacesStore()[targetKey] = serializedState;
+      onSessionChange?.(sessionRef?.current);
     },
-    [getWorkspacesStore]
+    [getWorkspacesStore, sessionRef, onSessionChange]
   );
 
   const persistCurrentWorkspace = useCallback(() => {
@@ -272,13 +274,25 @@ export default function GamesWorkspace({
     sessionRef.current.level = level;
     sessionRef.current.seeds = seedsMap;
     sessionRef.current.solvedKeys = Array.from(solvedKeys);
-  }, [sessionRef, unitId, level, seedsMap, solvedKeys]);
+    sessionRef.current.rightTab = rightTab;
+    onSessionChange?.(sessionRef.current);
+  }, [sessionRef, unitId, level, seedsMap, solvedKeys, rightTab, onSessionChange]);
 
   const stopExecution = useCallback(() => {
     abortCtrlRef.current?.abort();
   }, []);
 
   useEffect(() => () => abortCtrlRef.current?.abort(), []);
+
+  useEffect(() => {
+    const flush = () => persistCurrentWorkspace();
+    window.addEventListener('pagehide', flush);
+    window.addEventListener('beforeunload', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      window.removeEventListener('beforeunload', flush);
+    };
+  }, [persistCurrentWorkspace]);
 
   const selectUnitAndLevel = (nextUnitId, nextLevel = 1) => {
     const targetUnit = GAMES_UNITS.find((u) => u.id === nextUnitId);
@@ -301,6 +315,7 @@ export default function GamesWorkspace({
   const handleResetWorkspace = () => {
     abortCtrlRef.current?.abort();
     delete getWorkspacesStore()[`${unitId}-${level}`];
+    onSessionChange?.(sessionRef?.current);
     setConfirmClearAll(false);
     setEvalResult(null);
     setResetTick((t) => t + 1);
@@ -317,6 +332,7 @@ export default function GamesWorkspace({
     if (sessionRef?.current) {
       sessionRef.current.seeds = {};
       sessionRef.current.solvedKeys = [];
+      onSessionChange?.(sessionRef.current);
     }
     setSeedsMap({});
     setSolvedKeys(new Set());

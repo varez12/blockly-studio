@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Blocks,
   BookOpen,
@@ -26,6 +26,12 @@ import { createStepController, runWorkspaceProgram } from './lib/runner';
 import { createInitialStageState } from './lib/stageEngine';
 import { unlockAudio } from './lib/soundEngine';
 import { getChallengeForPreset, runChallengeCheck } from './lib/challenges';
+import {
+  loadInitialSession,
+  patchTabSession,
+  syncBrowserUrl,
+  writeTabSession,
+} from './lib/sessionState';
 
 const SPEED_MS = { slow: 200, normal: 60, fast: 8 };
 const DEFAULT_STAGE = { sprite: 'robot', background: 'grid', softBackdrop: false };
@@ -36,30 +42,18 @@ const SIDE_TABS = [
   { id: 'guide', label: 'Panduan', Icon: BookOpen },
 ];
 
-function clearLegacyStorage() {
-  try {
-    localStorage.removeItem('bs_workspace_autosave_v1');
-    localStorage.removeItem('bs_active_preset_v1');
-    localStorage.removeItem('bs_stage_defaults_v1');
-  } catch {
-    /* abaikan */
-  }
-}
-
 export default function App() {
-  const initialBoot = useMemo(() => {
-    clearLegacyStorage();
-    return { state: PRESETS[0].state, presetId: null };
-  }, []);
-  const initialStage = DEFAULT_STAGE;
-
-  const [lang, setLang] = useState('en');
-  const [fontSize, setFontSize] = useState('md');
-  const [renderer, setRenderer] = useState('thrasos');
-  const [palette, setPalette] = useState('segar');
-  const [sideTab, setSideTab] = useState(() =>
-    hasVisualStageState(initialBoot.state) ? 'stage' : 'output'
+  const initialBoot = useMemo(
+    () => loadInitialSession(DEFAULT_STAGE, hasVisualStageState),
+    []
   );
+  const initialStage = initialBoot.stageDefaults;
+
+  const [lang, setLang] = useState(initialBoot.lang);
+  const [fontSize, setFontSize] = useState(initialBoot.fontSize);
+  const [renderer, setRenderer] = useState(initialBoot.renderer);
+  const [palette, setPalette] = useState(initialBoot.palette);
+  const [sideTab, setSideTab] = useState(initialBoot.sideTab);
   const [codes, setCodes] = useState({ js: '', python: '' });
   const [outputText, setOutputText] = useState('');
   const [vars, setVars] = useState([]);
@@ -78,37 +72,118 @@ export default function App() {
   const [stageState, setStageState] = useState(() =>
     createInitialStageState({
       ...initialStage,
-      penDown: JSON.stringify(initialBoot.state).includes('"turtle_'),
+      penDown: JSON.stringify(initialBoot.studioState).includes('"turtle_'),
     })
   );
-  const [speed, setSpeed] = useState('normal');
-  const [muted, setMuted] = useState(false);
-  const [activePresetId, setActivePresetId] = useState(initialBoot.presetId);
+  const [speed, setSpeed] = useState(initialBoot.speed);
+  const [muted, setMuted] = useState(initialBoot.muted);
+  const [activePresetId, setActivePresetId] = useState(initialBoot.activePresetId);
   const [challengeResult, setChallengeResult] = useState(null);
   const [checkingChallenge, setCheckingChallenge] = useState(false);
-  const [appMode, setAppMode] = useState('studio');
+  const [appMode, setAppMode] = useState(initialBoot.appMode);
   const [gamesRun, setGamesRun] = useState({ running: false, stepping: false, stepInfo: null });
   const [gamesHeaderMeta, setGamesHeaderMeta] = useState({ canStep: true, runLabel: 'Jalankan' });
+  const [gamesUrlState, setGamesUrlState] = useState({
+    unitId: initialBoot.gamesSession.unitId,
+    level: initialBoot.gamesSession.level,
+  });
   const [mobileTab, setMobileTab] = useState('blocks');
-  const [hasBlocks, setHasBlocks] = useState(false);
+  const [hasBlocks, setHasBlocks] = useState(
+    () => (initialBoot.studioState?.blocks?.blocks?.length || 0) > 0
+  );
   const [flyoutOpen, setFlyoutOpen] = useState(false);
 
   const wsRef = useRef(null);
-  const studioSavedStateRef = useRef(initialBoot.state);
-  const gamesSessionRef = useRef({
-    unitId: 'maze',
-    level: 1,
-    seeds: {},
-    workspaces: {},
-    solvedKeys: [],
-  });
+  const studioSavedStateRef = useRef(initialBoot.studioState);
+  const gamesSessionRef = useRef(initialBoot.gamesSession);
   const gamesActionsRef = useRef({});
   const promptResolveRef = useRef(null);
-  const speedMsRef = useRef(SPEED_MS.normal);
-  const mutedRef = useRef(false);
+  const speedMsRef = useRef(SPEED_MS[initialBoot.speed] ?? SPEED_MS.normal);
+  const mutedRef = useRef(Boolean(initialBoot.muted));
   const abortCtrlRef = useRef(null);
   const stepCtrlRef = useRef(null);
   const stagePainterRef = useRef(null);
+
+  useEffect(() => {
+    writeTabSession({
+      appMode,
+      lang,
+      fontSize,
+      renderer,
+      palette,
+      speed,
+      muted,
+      sideTab,
+      stageDefaults,
+      activePresetId,
+      studioState: studioSavedStateRef.current,
+      games: gamesSessionRef.current,
+    });
+    syncBrowserUrl({
+      appMode,
+      unitId: gamesUrlState.unitId,
+      level: gamesUrlState.level,
+      lang,
+      activePresetId,
+    });
+  }, [
+    appMode,
+    lang,
+    fontSize,
+    renderer,
+    palette,
+    speed,
+    muted,
+    sideTab,
+    stageDefaults,
+    activePresetId,
+    gamesUrlState,
+  ]);
+
+  useEffect(() => {
+    const flushOnUnload = () => {
+      if (appMode === 'studio' && wsRef.current) {
+        try {
+          studioSavedStateRef.current = Blockly.serialization.workspaces.save(wsRef.current);
+        } catch {
+          /* abaikan */
+        }
+      } else if (appMode === 'games') {
+        gamesActionsRef.current?.save?.();
+      }
+      writeTabSession({
+        appMode,
+        lang,
+        fontSize,
+        renderer,
+        palette,
+        speed,
+        muted,
+        sideTab,
+        stageDefaults,
+        activePresetId,
+        studioState: studioSavedStateRef.current,
+        games: gamesSessionRef.current,
+      });
+    };
+    window.addEventListener('pagehide', flushOnUnload);
+    window.addEventListener('beforeunload', flushOnUnload);
+    return () => {
+      window.removeEventListener('pagehide', flushOnUnload);
+      window.removeEventListener('beforeunload', flushOnUnload);
+    };
+  }, [
+    appMode,
+    lang,
+    fontSize,
+    renderer,
+    palette,
+    speed,
+    muted,
+    sideTab,
+    stageDefaults,
+    activePresetId,
+  ]);
 
   const selectMobileTab = (tab) => {
     setMobileTab(tab);
@@ -272,10 +347,13 @@ export default function App() {
               softBackdrop: Boolean(parsed.stage.softBackdrop),
             });
           }
+          studioSavedStateRef.current = parsed;
+          const nextTab = hasVisualStageState(parsed) ? 'stage' : 'output';
+          patchTabSession({ studioState: parsed, activePresetId: null, sideTab: nextTab });
           setLoadSignal({ id: Date.now(), state: parsed });
           setActivePresetId(null);
           setChallengeResult(null);
-          setSideTab(hasVisualStageState(parsed) ? 'stage' : 'output');
+          setSideTab(nextTab);
           setMobileTab('blocks');
           setTraceRows([]);
           setTraceVars([]);
@@ -300,6 +378,7 @@ export default function App() {
     setChallengeResult(null);
     if (wsRef.current.getAllBlocks(false).length > 0) {
       studioSavedStateRef.current = PRESETS[0].state;
+      patchTabSession({ studioState: PRESETS[0].state, activePresetId: null });
       setLoadSignal({ id: Date.now(), state: PRESETS[0].state });
       setOutputText('');
       setVars([]);
@@ -320,6 +399,7 @@ export default function App() {
     setLoadSignal(null);
     if (nextMode === 'studio') {
       studioSavedStateRef.current = PRESETS[0].state;
+      patchTabSession({ appMode: 'studio', studioState: PRESETS[0].state, activePresetId: null });
       setActivePresetId(null);
       setChallengeResult(null);
       setOutputText('');
@@ -330,6 +410,8 @@ export default function App() {
       setRunError(null);
       setHasBlocks(false);
       setStageState(createInitialStageState(stageDefaults));
+    } else {
+      patchTabSession({ appMode: 'games' });
     }
     setRunning(false);
     setStepping(false);
@@ -340,6 +422,15 @@ export default function App() {
 
   const handleGamesRunState = useCallback((next) => setGamesRun(next), []);
   const handleGamesMeta = useCallback((meta) => setGamesHeaderMeta(meta), []);
+  const handleGamesSessionChange = useCallback((nextGamesSession) => {
+    if (!nextGamesSession) return;
+    patchTabSession({ games: nextGamesSession });
+    setGamesUrlState((prev) =>
+      prev.unitId === nextGamesSession.unitId && prev.level === nextGamesSession.level
+        ? prev
+        : { unitId: nextGamesSession.unitId, level: nextGamesSession.level }
+    );
+  }, []);
 
   const isGames = appMode === 'games';
   const activeRunning = isGames ? gamesRun.running : running;
@@ -442,6 +533,7 @@ export default function App() {
           onRunStateChange={handleGamesRunState}
           actionsRef={gamesActionsRef}
           onUnitHeaderMeta={handleGamesMeta}
+          onSessionChange={handleGamesSessionChange}
           onGoStudio={() => handleAppModeChange('studio')}
         />
       ) : (
@@ -460,6 +552,10 @@ export default function App() {
                   wsRef.current = ws;
                 }}
                 onCodeChange={setCodes}
+                onStateChange={(json) => {
+                  studioSavedStateRef.current = json;
+                  patchTabSession({ studioState: json });
+                }}
                 onBlockCountChange={(count) => setHasBlocks(count > 0)}
                 onFlyoutChange={setFlyoutOpen}
               />
@@ -618,8 +714,11 @@ export default function App() {
                 penDown: JSON.stringify(p.state).includes('"turtle_'),
               })
             );
-            setLoadSignal({ id: Date.now(), state: p.state });
             const nextId = p.id === 'empty' ? null : p.id;
+            const nextTab = hasVisualStageState(p.state) ? 'stage' : 'output';
+            studioSavedStateRef.current = p.state;
+            patchTabSession({ studioState: p.state, activePresetId: nextId, sideTab: nextTab });
+            setLoadSignal({ id: Date.now(), state: p.state });
             setActivePresetId(nextId);
             setChallengeResult(null);
             setOutputText('');
@@ -629,7 +728,7 @@ export default function App() {
             setTraceTruncated(false);
             setRunError(null);
             setShowPresets(false);
-            setSideTab(hasVisualStageState(p.state) ? 'stage' : 'output');
+            setSideTab(nextTab);
             setMobileTab('blocks');
           }}
           onClose={() => setShowPresets(false)}
